@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>heart.PROTOCOL_v2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500&family=Noto+Sans+JP:wght@500&family=Noto+Sans+KR:wght@500&family=Noto+Sans+SC:wght@500&family=Noto+Sans+Thai:wght@500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020001;
+      color: #f8fafc;
+      font-family: 'Noto Sans', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR',
+        'Noto Sans Devanagari', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* ================= INTRO OVERLAY ================= */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: pointer;
+      background: radial-gradient(circle at 50% 45%, rgba(13, 3, 7, 0.88) 0%, rgba(2, 0, 1, 0.96) 100%);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform, filter;
+    }
+
+    #intro::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.018) 0px,
+        rgba(255, 255, 255, 0.018) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.65;
+    }
+
+    #intro::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.78) 100%);
+    }
+
+    #intro.is-leaving {
+      opacity: 0;
+      transform: scale(1.045);
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    #intro.is-hidden {
+      display: none;
+    }
+
+    .terminal-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 560px;
+      padding: clamp(24px, 4.5vw, 40px);
+      border-radius: 16px;
+      background: linear-gradient(160deg, rgba(24, 6, 13, 0.62) 0%, rgba(7, 2, 5, 0.72) 100%);
+      border: 1px solid rgba(230, 28, 78, 0.2);
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.75),
+        0 0 60px rgba(190, 18, 60, 0.09),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .terminal-lines {
+      font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: clamp(12.5px, 2.3vw, 15px);
+      line-height: 1.85;
+      letter-spacing: 0.01em;
+      min-height: 5.7em;
+      margin-bottom: clamp(24px, 4vw, 32px);
+    }
+
+    .term-line {
+      display: block;
+      word-break: break-word;
+      min-height: 1.85em;
+    }
+
+    .c-sys {
+      color: #e61c4e;
+      font-weight: 600;
+      text-shadow: 0 0 12px rgba(230, 28, 78, 0.35);
+    }
+
+    .c-gray {
+      color: #cbd5e1;
+    }
+
+    .c-white {
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .c-ready {
+      color: #34d399;
+      font-weight: 600;
+      text-shadow: 0 0 12px rgba(52, 211, 153, 0.55), 0 0 24px rgba(52, 211, 153, 0.25);
+    }
+
+    .c-prompt {
+      color: #ffffff;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 0.56em;
+      height: 1.1em;
+      margin-left: 3px;
+      vertical-align: -0.16em;
+      background: #ff4d6d;
+      box-shadow: 0 0 8px rgba(255, 77, 109, 0.75);
+      animation: blink 0.95s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cta-wrap.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .secret-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 15px 30px;
+      width: 100%;
+      max-width: 340px;
+      border: 1px solid rgba(255, 117, 143, 0.38);
+      border-radius: 12px;
+      background: linear-gradient(135deg, #881337 0%, #be123c 100%);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: clamp(13px, 2.4vw, 14.5px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow:
+        0 10px 30px rgba(190, 18, 60, 0.35),
+        0 0 22px rgba(230, 28, 78, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.3s ease,
+                  border-color 0.3s ease,
+                  filter 0.25s ease;
+    }
+
+    .secret-btn::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -130%;
+      width: 75%;
+      height: 140%;
+      background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.06) 35%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.06) 65%,
+        transparent 100%
+      );
+      transform: skewX(-18deg);
+      animation: shimmerSweep 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes shimmerSweep {
+      0%, 55% { left: -130%; }
+      100% { left: 160%; }
+    }
+
+    .secret-btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 180, 198, 0.65);
+      box-shadow:
+        0 14px 36px rgba(225, 29, 72, 0.48),
+        0 0 38px rgba(255, 42, 95, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .secret-btn:active {
+      transform: translateY(0) scale(0.975);
+      filter: brightness(1.08);
+    }
+
+    .lock-icon {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    .lock-shackle {
+      transform-origin: 15.5px 10.5px;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .secret-btn.is-unlocked .lock-shackle {
+      transform: translateY(-2.4px) rotate(32deg);
+    }
+
+    .secret-btn.is-unlocked {
+      box-shadow:
+        0 0 44px rgba(255, 117, 143, 0.72),
+        0 0 80px rgba(230, 28, 78, 0.45);
+      border-color: rgba(255, 228, 236, 0.85);
+    }
+
+    .intro-hint {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      color: rgba(203, 213, 225, 0.48);
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+
+    /* ================= SOUND TOGGLE BUTTON ================= */
+    #soundBtn {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      right: calc(env(safe-area-inset-right, 0px) + 14px);
+      z-index: 30;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 117, 143, 0.32);
+      background: rgba(24, 6, 13, 0.55);
+      color: #ffe2ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.2s ease, border-color 0.25s ease;
+    }
+
+    #soundBtn.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #soundBtn:hover {
+      border-color: rgba(255, 180, 198, 0.6);
+    }
+
+    #soundBtn:active {
+      transform: scale(0.92);
+    }
+
+    #soundBtn svg {
+      width: 19px;
+      height: 19px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Анимация сердца из фраз Я тебя люблю"></canvas>
+
+  <audio id="bgMusic" src="./JustGiveMeOneMoreDay.mp3" preload="auto" loop playsinline webkit-playsinline></audio>
+
+  <button type="button" id="soundBtn" aria-label="Переключить звук">
+    <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="iconSoundOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <div id="intro" role="dialog" aria-modal="true" aria-label="Секретное сообщение">
+    <div class="terminal-card">
+      <div class="terminal-lines" id="terminalLines">
+        <span class="term-line" id="line0"></span>
+        <span class="term-line" id="line1"></span>
+        <span class="term-line" id="line2"></span>
+      </div>
+
+      <div class="cta-wrap" id="ctaWrap">
+        <button type="button" class="secret-btn" id="secretBtn">
+          <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="lock-shackle" d="M8 11V7a4 4 0 0 1 8 0v4" />
+            <rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="rgba(255,255,255,0.12)" />
+            <circle cx="12" cy="15.8" r="1.15" fill="currentColor" stroke="none" />
+          </svg>
+          <span>СЕКРЕТНОЕ СООБЩЕНИЕ</span>
+        </button>
+        <div class="intro-hint">(или просто нажми в любом месте)</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * КОНФИГУРАЦИЯ АНИМАЦИИ
+       * ========================================================================= */
+      const CONFIG = {
+        assemblyDuration: 8200,          // Фаза 1: сборка сердца (мс)
+        holdDuration: 30000,             // Фаза 2: жизнь собранного сердца (ровно 30 секунд)
+        disintegrateDuration: 5600,      // Фаза 3: распад сердца и нижней подписи в пыль (мс)
+        darkPauseDuration: 1500,         // Пауза полной темноты после распада сердца (мс)
+        finaleAppearDuration: 1650,      // Плавное появление финальной надписи на весь экран (мс)
+        finaleHoldDuration: 10000,       // Жизнь финальной надписи «I LOVE YOU ♥» (ровно 10 секунд)
+        finaleDisintegrateDuration: 5200,// Распад финальной надписи в пыль (мс)
+        pauseDuration: 1800,             // Финальная пауза перед бесшовным повтором цикла (мс)
+        introFadePause: 400,             // Короткая пауза после растворения интро (мс)
+        particleStep: 'auto',            // Плотность пыли: 'auto' или число (например, 2 или 3)
+        desktopTargetParticles: 9200,    // Целевое число пылинок на ПК (6000–12000)
+        mobileTargetParticles: 4000,     // Целевое число пылинок на мобильных (3000–5000)
+        heartbeatPeriod: 1320,           // Период реалистичного двойного пульса lub-dub (мс)
+        shimmerInterval: 3600,           // Интервал прохождения световой волны (мс)
+        maxDpr: 2                        // Ограничение Retina DPR ради стабильных 60 FPS
+      };
+
+      /* =========================================================================
+       * ПОЛНЫЙ СПИСОК ФРАЗ (41 ЯЗЫК / ВАРИАНТ)
+       * ========================================================================= */
+      const PHRASES = [
+        'Я тебя люблю',
+        'I love you',
+        'Te amo',
+        'Ti amo',
+        "Je t'aime",
+        'Ich liebe dich',
+        'Eu te amo',
+        'Я тебе кохаю',
+        'Kocham cię',
+        'Seni seviyorum',
+        "Σ' αγαπώ",
+        '사랑해',
+        '愛してる',
+        '我爱你',
+        'Anh yêu em',
+        'ฉันรักเธอ',
+        'Jag älskar dig',
+        'Ik hou van jou',
+        'Aku cinta kamu',
+        'मैं तुमसे प्यार करता हूँ',
+        'Jeg elsker deg',
+        'Rakastan sinua',
+        'Miluji tě',
+        'Te iubesc',
+        'Szeretlek',
+        'Jeg elsker dig',
+        "T'estimo",
+        'Я цябе кахаю',
+        'Обичам те',
+        'Volim te',
+        'Ljubim te',
+        'Milujem ťa',
+        'Aš tave myliu',
+        'Es tevi mīlu',
+        'Ma armastan sind',
+        'Mahal kita',
+        'Nakupenda',
+        'Aloha wau iā ʻoe',
+        'Te quiero',
+        'Caru ti',
+        'Amo-te'
+      ];
+
+      const HERO_PHRASE = 'Ты лучшее что есть в моей жизни';
+      const FONT_STACK =
+        "'Noto Sans', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR', " +
+        "'Noto Sans Devanagari', 'Noto Sans Thai', system-ui, -apple-system, sans-serif";
+
+      /* =========================================================================
+       * УТИЛИТЫ МАТЕМАТИКИ, ШУМА И ГРАФИКИ
+       * ========================================================================= */
+      const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+      const easeOutBack = (t) => {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+      const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) * 0.5;
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = (Math.random() * (i + 1)) | 0;
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+        return a;
+      }
+
+      // 2D value-noise + FBM для органического фронта эрозии
+      function hash2D(ix, iy) {
+        const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function valueNoise2D(x, y) {
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const fx = x - ix;
+        const fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+
+        const a = hash2D(ix, iy);
+        const b = hash2D(ix + 1, iy);
+        const c = hash2D(ix, iy + 1);
+        const d = hash2D(ix + 1, iy + 1);
+
+        return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+      }
+
+      function fbm2D(x, y) {
+        let sum = 0;
+        let amp = 0.55;
+        let freq = 1;
+        for (let o = 0; o < 3; o++) {
+          sum += (valueNoise2D(x * freq, y * freq) - 0.5) * amp;
+          freq *= 2.07;
+          amp *= 0.48;
+        }
+        return sum;
+      }
+
+      function pickWordColor(layer, distNorm) {
+        const paletteFront = [
+          { r: 255, g: 196, b: 212 },
+          { r: 255, g: 134, b: 162 },
+          { r: 255, g: 112, b: 140 },
+          { r: 255, g: 64,  b: 108 }
+        ];
+        const paletteMid = [
+          { r: 255, g: 115, b: 142 },
+          { r: 255, g: 42,  b: 95  },
+          { r: 230, g: 28,  b: 78  },
+          { r: 212, g: 24,  b: 74  }
+        ];
+        const paletteBack = [
+          { r: 205, g: 24,  b: 72  },
+          { r: 175, g: 18,  b: 60  },
+          { r: 148, g: 15,  b: 52  },
+          { r: 138, g: 15,  b: 50  }
+        ];
+
+        const pool = layer === 2 ? paletteFront : layer === 1 ? paletteMid : paletteBack;
+        const base = pool[(Math.random() * pool.length) | 0];
+        const edgeDarken = 1 - clamp(distNorm, 0, 1) * (layer === 0 ? 0.24 : 0.14);
+        return {
+          r: Math.round(base.r * edgeDarken),
+          g: Math.round(base.g * edgeDarken),
+          b: Math.round(base.b * edgeDarken)
+        };
+      }
+
+      // Кроссбраузерный замер и рендер текста с трекингом (letter-spacing)
+      function measureTrackedChars(c, text, tracking) {
+        const chars = Array.from(text);
+        const widths = new Array(chars.length);
+        let total = 0;
+        for (let i = 0; i < chars.length; i++) {
+          const w = c.measureText(chars[i]).width;
+          widths[i] = w;
+          total += w + (i < chars.length - 1 ? tracking : 0);
+        }
+        return { chars, widths, total };
+      }
+
+      function drawTrackedText(c, text, cx, cy, tracking) {
+        const { chars, widths, total } = measureTrackedChars(c, text, tracking);
+        let x = cx - total * 0.5;
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        for (let i = 0; i < chars.length; i++) {
+          c.fillText(chars[i], x, cy);
+          x += widths[i] + tracking;
+        }
+      }
+
+      // Классическое аккуратное векторное сердечко (без системных эмодзи)
+      function traceClassicHeart(c, cx, cy, size) {
+        const w = size * 0.54;
+        const topY = cy - size * 0.14;
+        const botY = cy + size * 0.48;
+        const archY = cy - size * 0.52;
+        c.beginPath();
+        c.moveTo(cx, topY);
+        c.bezierCurveTo(cx - w * 0.15, archY, cx - w, archY, cx - w, cy - size * 0.08);
+        c.bezierCurveTo(cx - w, cy + size * 0.22, cx - w * 0.35, cy + size * 0.34, cx, botY);
+        c.bezierCurveTo(cx + w * 0.35, cy + size * 0.34, cx + w, cy + size * 0.22, cx + w, cy - size * 0.08);
+        c.bezierCurveTo(cx + w, archY, cx + w * 0.15, archY, cx, topY);
+        c.closePath();
+      }
+
+      /* =========================================================================
+       * ОСНОВНЫЕ ССЫЛКИ DOM И CANVAS
+       * ========================================================================= */
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const introEl = document.getElementById('intro');
+      const secretBtn = document.getElementById('secretBtn');
+      const ctaWrap = document.getElementById('ctaWrap');
+      const lineEls = [
+        document.getElementById('line0'),
+        document.getElementById('line1'),
+        document.getElementById('line2')
+      ];
+
+      /* =========================================================================
+       * МАШИНА СОСТОЯНИЙ (STATE MACHINE)
+       * INTRO -> INTRO_OUTRO -> ASSEMBLY -> HOLD -> DISINTEGRATE ->
+       * DARK_PAUSE -> FINALE_APPEAR -> FINALE_HOLD -> FINALE_DISINTEGRATE ->
+       * RESET_PAUSE -> ASSEMBLY
+       * ========================================================================= */
+      const STATE = {
+        INTRO: 'INTRO',
+        INTRO_OUTRO: 'INTRO_OUTRO',
+        ASSEMBLY: 'ASSEMBLY',
+        HOLD: 'HOLD',
+        DISINTEGRATE: 'DISINTEGRATE',
+        DARK_PAUSE: 'DARK_PAUSE',
+        FINALE_APPEAR: 'FINALE_APPEAR',
+        FINALE_HOLD: 'FINALE_HOLD',
+        FINALE_DISINTEGRATE: 'FINALE_DISINTEGRATE',
+        RESET_PAUSE: 'RESET_PAUSE'
+      };
+
+      const app = {
+        state: STATE.INTRO,
+        phaseTime: 0,
+        globalTime: 0,
+        cycleCount: 0,
+
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr),
+        isMobile: window.innerWidth < 768,
+
+        // Геометрия основного сердца и нижней подписи
+        cx: 0,
+        cy: 0,
+        heartScale: 16,
+        heartPolyBottom: 0,
+        heartBounds: { x: 0, y: 0, w: 400, h: 400 },
+        bottomCaption: {
+          text: 'I LOVE YOU',
+          x: 0,
+          y: 0,
+          fontSize: 20,
+          tracking: 6
+        },
+        words: [],
+        measureCanvas: document.createElement('canvas'),
+        measureCtx: null,
+
+        // Геометрия и элементы полноэкранного финала «I LOVE YOU ♥»
+        finale: {
+          fontSize: 96,
+          tracking: 12,
+          stacked: false,
+          letters: [],      // { char, x, y, appearDelay, sparked }
+          heartX: 0,
+          heartY: 0,
+          heartSize: 48,
+          heartSparked: false,
+          bounds: { x: 0, y: 0, w: 600, h: 200 }
+        },
+
+        // Вспомогательные спрайты
+        emberSprite: null,
+        bloomSprite: null,
+
+        // Параллакс
+        pointerTargetX: 0,
+        pointerTargetY: 0,
+        pointerX: 0,
+        pointerY: 0,
+        pointerActive: false,
+        lastPointerMove: 0,
+
+        // Атмосферные пылинки и микро-искры
+        ambientMotes: [],
+        sparks: [],
+
+        // Универсальный движок пиксельной эрозии (Танос-распад)
+        disint: {
+          bounds: { x: 0, y: 0, w: 400, h: 400 },
+          duration: 5600,
+          snapshotCanvas: document.createElement('canvas'),
+          snapshotCtx: null,
+          compositeCanvas: document.createElement('canvas'),
+          compositeCtx: null,
+          sampleCanvas: document.createElement('canvas'),
+          sampleCtx: null,
+          maskCanvas: document.createElement('canvas'),
+          maskCtx: null,
+          glowCanvas: document.createElement('canvas'),
+          glowCtx: null,
+          maskW: 0,
+          maskH: 0,
+          maskImg: null,
+          glowImg: null,
+          thresholdMap: null,
+          seedX: 0,
+          seedY: 0,
+          waveProgress: 0,
+          particles: [],
+          spawnCursor: 0,
+          ready: false
+        }
+      };
+
+      app.measureCtx = app.measureCanvas.getContext('2d');
+      app.disint.snapshotCtx = app.disint.snapshotCanvas.getContext('2d');
+      app.disint.compositeCtx = app.disint.compositeCanvas.getContext('2d');
+      app.disint.sampleCtx = app.disint.sampleCanvas.getContext('2d', { willReadFrequently: true });
+      app.disint.maskCtx = app.disint.maskCanvas.getContext('2d');
+      app.disint.glowCtx = app.disint.glowCanvas.getContext('2d');
+
+      /* =========================================================================
+       * ПРЕ-РЕНДЕР ВСПОМОГАТЕЛЬНЫХ СПРАЙТОВ (ИСКРА И BLOOM)
+       * ========================================================================= */
+      function createUtilitySprites() {
+        const ec = document.createElement('canvas');
+        ec.width = 24;
+        ec.height = 24;
+        const ectx = ec.getContext('2d');
+        const eg = ectx.createRadialGradient(12, 12, 0.5, 12, 12, 12);
+        eg.addColorStop(0, 'rgba(255, 250, 245, 1)');
+        eg.addColorStop(0.28, 'rgba(255, 155, 175, 0.85)');
+        eg.addColorStop(0.62, 'rgba(230, 42, 90, 0.28)');
+        eg.addColorStop(1, 'rgba(230, 28, 78, 0)');
+        ectx.fillStyle = eg;
+        ectx.fillRect(0, 0, 24, 24);
+        app.emberSprite = ec;
+
+        const bc = document.createElement('canvas');
+        bc.width = 128;
+        bc.height = 128;
+        const bctx = bc.getContext('2d');
+        const bg = bctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+        bg.addColorStop(0, 'rgba(255, 42, 95, 0.38)');
+        bg.addColorStop(0.35, 'rgba(190, 18, 60, 0.20)');
+        bg.addColorStop(0.7, 'rgba(110, 10, 40, 0.06)');
+        bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bctx.fillStyle = bg;
+        bctx.fillRect(0, 0, 128, 128);
+        app.bloomSprite = bc;
+      }
+
+      /* =========================================================================
+       * ФОНОВЫЕ ПЫЛИНКИ И ИСКРЫ
+       * ========================================================================= */
+      function initAmbientMotes() {
+        const count = app.isMobile ? 38 : 68;
+        app.ambientMotes = [];
+        for (let i = 0; i < count; i++) {
+          app.ambientMotes.push({
+            x: Math.random() * app.width,
+            y: Math.random() * app.height,
+            r: 0.7 + Math.random() * 1.9,
+            vy: -(6 + Math.random() * 16),
+            vx: (Math.random() - 0.5) * 8,
+            phase: Math.random() * Math.PI * 2,
+            freq: 0.6 + Math.random() * 1.4,
+            alpha: 0.1 + Math.random() * 0.32,
+            warm: Math.random() < 0.6
+          });
+        }
+      }
+
+      function spawnSparks(x, y, count, speedMul = 1) {
+        const maxSparks = app.isMobile ? 140 : 260;
+        for (let i = 0; i < count; i++) {
+          if (app.sparks.length >= maxSparks) break;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (18 + Math.random() * 68) * speedMul;
+          app.sparks.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y: y + (Math.random() - 0.5) * 10,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 12,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.7,
+            size: 3 + Math.random() * 6.5
+          });
+        }
+      }
+
+      function spawnHoldRisingSpark() {
+        const maxSparks = app.isMobile ? 90 : 180;
+        if (app.sparks.length >= maxSparks || app.words.length === 0) return;
+        const w = app.words[(Math.random() * app.words.length) | 0];
+        app.sparks.push({
+          x: w.x + (Math.random() - 0.5) * w.width * 0.6,
+          y: w.y + (Math.random() - 0.5) * 8,
+          vx: (Math.random() - 0.5) * 16,
+          vy: -(22 + Math.random() * 38),
+          life: 0,
+          maxLife: 1.4 + Math.random() * 1.8,
+          size: 3.5 + Math.random() * 6
+        });
+      }
+
+      function spawnFinaleRisingSpark() {
+        const maxSparks = app.isMobile ? 70 : 140;
+        if (app.sparks.length >= maxSparks) return;
+        const fb = app.finale.bounds;
+        app.sparks.push({
+          x: fb.x + Math.random() * fb.w,
+          y: fb.y + fb.h * (0.35 + Math.random() * 0.45),
+          vx: (Math.random() - 0.5) * 18,
+          vy: -(20 + Math.random() * 36),
+          life: 0,
+          maxLife: 1.3 + Math.random() * 1.7,
+          size: 3.5 + Math.random() * 6.5
+        });
+      }
+
+      /* =========================================================================
+       * МАТЕМАТИЧЕСКОЕ СЕРДЦЕ, УПАКОВКА ФРАЗ И ВЫДЕЛЕННОЕ «Я тебя люблю» В ЦЕНТРЕ
+       * x(t) = 16 * sin³(t)
+       * y(t) = -(13 * cos(t) - 5 * cos(2t) - 2 * cos(3t) - cos(4t))
+       * ========================================================================= */
+      function heartPoint(t) {
+        const s = Math.sin(t);
+        const x = 16 * s * s * s;
+        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        return { x, y };
+      }
+
+      function buildHeartPolygon(scale, cx, cy, samples = 720) {
+        const pts = new Array(samples);
+        const yOffset = 2.45;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (let i = 0; i < samples; i++) {
+          const t = (i / samples) * Math.PI * 2;
+          const p = heartPoint(t);
+          const sx = cx + p.x * scale;
+          const sy = cy + (p.y - yOffset) * scale;
+          pts[i] = { x: sx, y: sy };
+          if (sx < minX) minX = sx;
+          if (sx > maxX) maxX = sx;
+          if (sy < minY) minY = sy;
+          if (sy > maxY) maxY = sy;
+        }
+        return { pts, minX, maxX, minY, maxY };
+      }
+
+      function getHorizontalSpans(polyPts, y) {
+        const xs = [];
+        const n = polyPts.length;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const yi = polyPts[i].y;
+          const yj = polyPts[j].y;
+          if ((yi > y) !== (yj > y)) {
+            const x = polyPts[j].x + ((y - yj) / (yi - yj)) * (polyPts[i].x - polyPts[j].x);
+            xs.push(x);
+          }
+        }
+        xs.sort((a, b) => a - b);
+        const spans = [];
+        for (let i = 0; i + 1 < xs.length; i += 2) {
+          spans.push([xs[i], xs[i + 1]]);
+        }
+        return spans;
+      }
+
+      function intersectSpans(spansA, spansB) {
+        const out = [];
+        for (let i = 0; i < spansA.length; i++) {
+          for (let j = 0; j < spansB.length; j++) {
+            const left = Math.max(spansA[i][0], spansB[j][0]);
+            const right = Math.min(spansA[i][1], spansB[j][1]);
+            if (right - left > 10) {
+              out.push([left, right]);
+            }
+          }
+        }
+        return out;
+      }
+
+      // Кэширование пре-рендеренных HiDPI-спрайтов слов
+      function createWordSprites(text, fontSize, fontWeight, color, isFeatured = false) {
+        const dpr = app.dpr;
+        const pad = Math.ceil(fontSize * (isFeatured ? 1.1 : 0.75));
+        app.measureCtx.font = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
+        const metrics = app.measureCtx.measureText(text);
+        const textW = Math.ceil(metrics.width);
+        const textH = Math.ceil(fontSize * 1.48);
+
+        const cw = textW + pad * 2;
+        const ch = textH + pad * 2;
+
+        // 1) Базовый спрайт
+        const base = document.createElement('canvas');
+        base.width = Math.max(1, Math.ceil(cw * dpr));
+        base.height = Math.max(1, Math.ceil(ch * dpr));
+        const bctx = base.getContext('2d');
+        bctx.scale(dpr, dpr);
+        bctx.font = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+
+        if (isFeatured) {
+          bctx.shadowColor = 'rgba(255, 72, 122, 0.72)';
+          bctx.shadowBlur = Math.max(10, fontSize * 0.85);
+          bctx.fillStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+          bctx.fillText(text, cw * 0.5, ch * 0.5);
+
+          bctx.shadowColor = 'rgba(255, 224, 236, 0.55)';
+          bctx.shadowBlur = Math.max(4, fontSize * 0.32);
+          bctx.fillText(text, cw * 0.5, ch * 0.5);
+
+          bctx.shadowBlur = 0;
+          bctx.fillText(text, cw * 0.5, ch * 0.5);
+        } else {
+          bctx.shadowColor = `rgba(${color.r}, ${color.g}, ${color.b}, 0.65)`;
+          bctx.shadowBlur = Math.max(4, fontSize * 0.42);
+          bctx.fillStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+          bctx.fillText(text, cw * 0.5, ch * 0.5);
+          bctx.shadowBlur = 0;
+          bctx.fillText(text, cw * 0.5, ch * 0.5);
+        }
+
+        // 2) Яркий раскалённый спрайт для вспышек и световых волн
+        const bright = document.createElement('canvas');
+        bright.width = base.width;
+        bright.height = base.height;
+        const hctx = bright.getContext('2d');
+        hctx.scale(dpr, dpr);
+        hctx.font = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
+        hctx.textAlign = 'center';
+        hctx.textBaseline = 'middle';
+        hctx.shadowColor = 'rgba(255, 224, 236, 0.95)';
+        hctx.shadowBlur = Math.max(7, fontSize * 0.72);
+        hctx.fillStyle = '#ffffff';
+        hctx.fillText(text, cw * 0.5, ch * 0.5);
+        hctx.shadowBlur = 0;
+        hctx.fillText(text, cw * 0.5, ch * 0.5);
+
+        return { base, bright, drawW: cw, drawH: ch, textW };
+      }
+
+      function buildHeartLayout() {
+        const W = app.width;
+        const H = app.height;
+        app.cx = W * 0.5;
+        app.cy = H * (app.isMobile ? 0.465 : 0.472);
+
+        const maxHeartW = W * (app.isMobile ? 0.90 : 0.74);
+        const maxHeartH = H * (app.isMobile ? 0.66 : 0.73);
+        const scale = Math.min(maxHeartW / 32, maxHeartH / 29.5);
+        app.heartScale = scale;
+
+        const poly = buildHeartPolygon(scale, app.cx, app.cy, 720);
+        const heartW = poly.maxX - poly.minX;
+        const heartH = poly.maxY - poly.minY;
+        app.heartPolyBottom = poly.maxY;
+
+        // Настройка нижней подписи «I LOVE YOU» под сердцем
+        const capFont = clamp(scale * 1.18, 15, 30);
+        const capGap = clamp(scale * 1.65, 22, 42);
+        app.bottomCaption = {
+          text: 'I LOVE YOU',
+          x: app.cx,
+          y: Math.min(H - capFont * 1.25, poly.maxY + capGap),
+          fontSize: capFont,
+          tracking: clamp(capFont * 0.34, 4.5, 11)
+        };
+
+        const baseFont = clamp(scale * 0.73, 8.8, 17.2);
+        const rowStep = baseFont * 1.44;
+        const wordGap = clamp(baseFont * 0.76, 6, 13);
+
+        app.measureCtx.font = `500 ${baseFont}px ${FONT_STACK}`;
+        const phrasePool = PHRASES.map((text, idx) => ({
+          text,
+          idx,
+          baseW: app.measureCtx.measureText(text).width
+        }));
+        const nonHeroPool = phrasePool.filter((p) => p.text !== HERO_PHRASE);
+
+        let deck = shuffle(nonHeroPool);
+        let deckPos = 0;
+        const usageCount = new Int32Array(PHRASES.length);
+
+        function takeFittingPhrase(maxW, lastIdx) {
+          for (let attempt = 0; attempt < deck.length; attempt++) {
+            const idx = (deckPos + attempt) % deck.length;
+            const candidate = deck[idx];
+            if (candidate.idx !== lastIdx && candidate.baseW <= maxW) {
+              deckPos = (idx + 1) % deck.length;
+              usageCount[candidate.idx]++;
+              return candidate;
+            }
+          }
+          let best = null;
+          for (let i = 0; i < nonHeroPool.length; i++) {
+            const c = nonHeroPool[i];
+            if (c.baseW <= maxW && c.idx !== lastIdx) {
+              if (!best || usageCount[c.idx] < usageCount[best.idx] ||
+                  (usageCount[c.idx] === usageCount[best.idx] && c.baseW > best.baseW)) {
+                best = c;
+              }
+            }
+          }
+          if (best) {
+            usageCount[best.idx]++;
+            return best;
+          }
+          return null;
+        }
+
+        function packSpan(spanL, spanR, y, alignMode) {
+          const spanW = spanR - spanL;
+          if (spanW < baseFont * 2.0) return [];
+
+          const spanWords = [];
+          let usedW = 0;
+          let lastIdx = -1;
+
+          while (true) {
+            const gapBefore = spanWords.length > 0 ? wordGap : 0;
+            const remaining = spanW - usedW - gapBefore;
+            if (remaining < baseFont * 1.85) break;
+
+            const r = Math.random();
+            const layer = r < 0.28 ? 0 : r < 0.72 ? 1 : 2;
+            const sizeMul =
+              layer === 2 ? lerp(1.03, 1.13, Math.random()) :
+              layer === 1 ? lerp(0.95, 1.03, Math.random()) :
+                            lerp(0.84, 0.94, Math.random());
+
+            const picked = takeFittingPhrase(remaining / sizeMul, lastIdx);
+            if (!picked) break;
+
+            const fontSize = Math.round(baseFont * sizeMul * 10) / 10;
+            const fontWeight = layer === 2 ? 600 : layer === 1 ? 500 : 400;
+            app.measureCtx.font = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
+            const realW = app.measureCtx.measureText(picked.text).width;
+
+            if (realW > remaining) {
+              const safeSize = Math.max(8, Math.floor((remaining / realW) * fontSize * 10) / 10);
+              app.measureCtx.font = `${fontWeight} ${safeSize}px ${FONT_STACK}`;
+              const safeW = app.measureCtx.measureText(picked.text).width;
+              spanWords.push({
+                text: picked.text,
+                fontSize: safeSize,
+                fontWeight,
+                layer,
+                width: safeW
+              });
+              usedW += gapBefore + safeW;
+            } else {
+              spanWords.push({
+                text: picked.text,
+                fontSize,
+                fontWeight,
+                layer,
+                width: realW
+              });
+              usedW += gapBefore + realW;
+            }
+            lastIdx = picked.idx;
+          }
+
+          if (spanWords.length === 0) return [];
+
+          const totalTextW = spanWords.reduce((acc, item) => acc + item.width, 0);
+          let curX;
+          let gap = wordGap;
+
+          if (spanWords.length === 1) {
+            if (alignMode === 'left-edge') {
+              curX = spanL;
+            } else if (alignMode === 'right-edge') {
+              curX = spanR - totalTextW;
+            } else {
+              curX = (spanL + spanR) * 0.5 - totalTextW * 0.5;
+            }
+          } else {
+            const extra = spanW - totalTextW;
+            const maxAllowedGap = wordGap * 2.15;
+            const distributedGap = extra / (spanWords.length - 1);
+            if (distributedGap <= maxAllowedGap) {
+              gap = distributedGap;
+              curX = spanL;
+            } else {
+              gap = maxAllowedGap;
+              const rowTotal = totalTextW + gap * (spanWords.length - 1);
+              if (alignMode === 'left-edge') {
+                curX = spanL;
+              } else if (alignMode === 'right-edge') {
+                curX = spanR - rowTotal;
+              } else {
+                curX = (spanL + spanR) * 0.5 - rowTotal * 0.5;
+              }
+            }
+          }
+
+          const out = [];
+          for (let i = 0; i < spanWords.length; i++) {
+            const sw = spanWords[i];
+            out.push({
+              ...sw,
+              x: curX + sw.width * 0.5,
+              y: y + (Math.random() - 0.5) * 1.3,
+              isEdge:
+                (alignMode === 'both' && (i === 0 || i === spanWords.length - 1)) ||
+                (alignMode === 'left-edge' && i === 0) ||
+                (alignMode === 'right-edge' && i === spanWords.length - 1),
+              isFeatured: false
+            });
+            curX += sw.width + gap;
+          }
+          return out;
+        }
+
+        const rowYs = [];
+        const startY = poly.minY + rowStep * 0.62;
+        const endY = poly.maxY - rowStep * 0.36;
+        for (let y = startY; y <= endY; y += rowStep) {
+          rowYs.push(y);
+        }
+
+        const targetHeroY = poly.minY + heartH * 0.43;
+        let heroRowIdx = -1;
+        let bestHeroDist = Infinity;
+
+        for (let r = 0; r < rowYs.length; r++) {
+          const y = rowYs[r];
+          const spans = getHorizontalSpans(poly.pts, y);
+          const coversCenter = spans.some((s) => s[0] < app.cx - baseFont * 5 && s[1] > app.cx + baseFont * 5);
+          if (coversCenter) {
+            const d = Math.abs(y - targetHeroY);
+            if (d < bestHeroDist) {
+              bestHeroDist = d;
+              heroRowIdx = r;
+            }
+          }
+        }
+
+        const rows = [];
+        for (let r = 0; r < rowYs.length; r++) {
+          const y = rowYs[r];
+          const sCenter = getHorizontalSpans(poly.pts, y);
+          const sTop = getHorizontalSpans(poly.pts, y - baseFont * 0.34);
+          const sBot = getHorizontalSpans(poly.pts, y + baseFont * 0.34);
+
+          let spans = intersectSpans(sTop, sBot);
+          if (spans.length === 0) spans = sCenter;
+
+          const rowItems = [];
+
+          for (let s = 0; s < spans.length; s++) {
+            const spanL = spans[s][0] + 4;
+            const spanR = spans[s][1] - 4;
+            const spanW = spanR - spanL;
+            if (spanW < baseFont * 2.1) continue;
+
+            if (r === heroRowIdx && spanL < app.cx && spanR > app.cx) {
+              const heroFontSize = Math.round(baseFont * 1.18 * 10) / 10;
+              const heroWeight = 600;
+              app.measureCtx.font = `${heroWeight} ${heroFontSize}px ${FONT_STACK}`;
+              const heroW = app.measureCtx.measureText(HERO_PHRASE).width;
+              const heroPad = wordGap * 1.25;
+
+              const leftItems = packSpan(spanL, app.cx - heroW * 0.5 - heroPad, y, 'left-edge');
+              const rightItems = packSpan(app.cx + heroW * 0.5 + heroPad, spanR, y, 'right-edge');
+
+              rowItems.push(...leftItems);
+              rowItems.push({
+                text: HERO_PHRASE,
+                fontSize: heroFontSize,
+                fontWeight: heroWeight,
+                layer: 2,
+                width: heroW,
+                x: app.cx,
+                y,
+                isEdge: false,
+                isFeatured: true
+              });
+              rowItems.push(...rightItems);
+            } else {
+              rowItems.push(...packSpan(spanL, spanR, y, 'both'));
+            }
+          }
+
+          if (rowItems.length > 0) {
+            rows.push(rowItems);
+          }
+        }
+
+        const words = [];
+        const totalRows = rows.length;
+
+        for (let r = 0; r < totalRows; r++) {
+          const row = rows[r];
+          const isExtremeRow = r <= 1 || r >= totalRows - 2;
+
+          for (let i = 0; i < row.length; i++) {
+            const item = row[i];
+            const dx = (item.x - app.cx) / (heartW * 0.5);
+            const dy = (item.y - app.cy) / (heartH * 0.5);
+            const distNorm = Math.hypot(dx, dy);
+
+            const isContour = item.isEdge || isExtremeRow;
+            const color = item.isFeatured
+              ? { r: 255, g: 226, b: 236 }
+              : pickWordColor(item.layer, distNorm);
+
+            const sprites = createWordSprites(
+              item.text,
+              item.fontSize,
+              item.fontWeight,
+              color,
+              item.isFeatured
+            );
+
+            const yNorm = clamp((item.y - poly.minY) / Math.max(1, heartH), 0, 1);
+            const xAbsNorm = clamp(Math.abs(item.x - app.cx) / (heartW * 0.5), 0, 1);
+
+            let contourOrder;
+            if (yNorm < 0.28) {
+              contourOrder = xAbsNorm * 0.26 + yNorm * 0.25;
+            } else {
+              contourOrder = 0.26 + ((yNorm - 0.28) / 0.72) * 0.74;
+            }
+
+            const revealDuration = item.isFeatured ? 1.35 : 1.05 + Math.random() * 0.35;
+            let appearStartNorm;
+            if (item.isFeatured) {
+              appearStartNorm = 0.68;
+            } else if (isContour) {
+              appearStartNorm = clamp(contourOrder * 0.44 + Math.random() * 0.03, 0, 0.48);
+            } else {
+              appearStartNorm = clamp(0.34 + yNorm * 0.42 + (1 - distNorm) * 0.06 + Math.random() * 0.03, 0.33, 0.82);
+            }
+
+            const scatterAngle = Math.atan2(item.y - app.cy, item.x - app.cx) + (Math.random() - 0.5) * 0.9;
+            const scatterDist = item.isFeatured
+              ? 12
+              : (isContour ? 26 : 18) + Math.random() * 28;
+
+            words.push({
+              text: item.text,
+              x: item.x,
+              y: item.y,
+              width: item.width,
+              fontSize: item.fontSize,
+              layer: item.layer,
+              isFeatured: item.isFeatured,
+              depthFactor: item.isFeatured ? 1.12 : item.layer === 2 ? 1.0 : item.layer === 1 ? 0.55 : 0.22,
+              baseAlpha: item.isFeatured ? 1.0 : item.layer === 2 ? 0.96 : item.layer === 1 ? 0.86 : 0.70,
+              isContour,
+              color,
+              sprites,
+              appearStartNorm,
+              revealDuration,
+              scatterX: item.isFeatured ? 0 : Math.cos(scatterAngle) * scatterDist,
+              scatterY: item.isFeatured ? 10 : Math.sin(scatterAngle) * scatterDist + 8,
+              sparked: false,
+              twinklePhase: Math.random() * Math.PI * 2,
+              twinkleSpeed: item.isFeatured ? 1.15 : 0.7 + Math.random() * 1.45,
+              twinkleAmp: item.isFeatured ? 0.05 : 0.08 + Math.random() * 0.14,
+              nx: (item.x - poly.minX) / Math.max(1, heartW),
+              ny: yNorm,
+              radDist: distNorm
+            });
+          }
+        }
+
+        words.sort((a, b) => {
+          if (a.isFeatured !== b.isFeatured) return a.isFeatured ? 1 : -1;
+          return a.layer - b.layer;
+        });
+        app.words = words;
+
+        const padBox = Math.ceil(baseFont * 2.3);
+        const bottomEdge = Math.min(H, Math.ceil(app.bottomCaption.y + app.bottomCaption.fontSize * 1.6));
+        const topEdge = Math.max(0, Math.floor(poly.minY - padBox));
+        const leftEdge = Math.max(0, Math.floor(poly.minX - padBox));
+        const rightEdge = Math.min(W, Math.ceil(poly.maxX + padBox));
+
+        app.heartBounds = {
+          x: leftEdge,
+          y: topEdge,
+          w: Math.max(64, rightEdge - leftEdge),
+          h: Math.max(64, bottomEdge - topEdge)
+        };
+      }
+
+      /* =========================================================================
+       * РАСЧЁТ ГЕОМЕТРИИ ПОЛНОЭКРАННОГО ФИНАЛА «I LOVE YOU ♥»
+       * ========================================================================= */
+      function buildFinaleLayout() {
+        const W = app.width;
+        const H = app.height;
+        const text = 'I LOVE YOU';
+        const stacked = W < 540 || W < H * 0.72;
+
+        const probeSize = 100;
+        app.measureCtx.font = `700 ${probeSize}px ${FONT_STACK}`;
+        const probeTracking = probeSize * 0.11;
+        const probeMeasure = measureTrackedChars(app.measureCtx, text, probeTracking);
+        const inlineExtra = stacked ? 0 : probeSize * 0.92;
+        const totalProbeW = probeMeasure.total + inlineExtra;
+
+        const targetW = W * (stacked ? 0.88 : 0.82);
+        const maxFontByH = H * (stacked ? 0.135 : 0.21);
+        const fontSize = clamp((targetW / totalProbeW) * probeSize, 32, maxFontByH);
+        const tracking = fontSize * 0.11;
+
+        app.measureCtx.font = `700 ${fontSize}px ${FONT_STACK}`;
+        const m = measureTrackedChars(app.measureCtx, text, tracking);
+        const heartSize = fontSize * (stacked ? 0.54 : 0.56);
+        const heartGap = fontSize * 0.34;
+
+        let textCenterY = H * 0.5;
+        let textStartX;
+        let heartX;
+        let heartY;
+
+        if (stacked) {
+          textCenterY = H * 0.465;
+          textStartX = W * 0.5 - m.total * 0.5;
+          heartX = W * 0.5;
+          heartY = textCenterY + fontSize * 0.96;
+        } else {
+          const combinedW = m.total + heartGap + heartSize;
+          textStartX = W * 0.5 - combinedW * 0.5;
+          heartX = textStartX + m.total + heartGap + heartSize * 0.5;
+          heartY = textCenterY - fontSize * 0.02;
+        }
+
+        const letters = [];
+        let curX = textStartX;
+        let visibleIdx = 0;
+        for (let i = 0; i < m.chars.length; i++) {
+          const ch = m.chars[i];
+          const w = m.widths[i];
+          if (ch !== ' ') {
+            letters.push({
+              char: ch,
+              x: curX + w * 0.5,
+              y: textCenterY,
+              w,
+              appearDelay: visibleIdx * 0.075,
+              sparked: false
+            });
+            visibleIdx++;
+          }
+          curX += w + tracking;
+        }
+
+        const pad = Math.ceil(fontSize * 0.75);
+        const minX = Math.max(0, Math.floor(textStartX - pad));
+        const maxX = Math.min(W, Math.ceil(Math.max(textStartX + m.total, heartX + heartSize * 0.65) + pad));
+        const minY = Math.max(0, Math.floor(textCenterY - fontSize * 0.72 - pad * 0.6));
+        const maxY = Math.min(H, Math.ceil(Math.max(textCenterY + fontSize * 0.72, heartY + heartSize * 0.65) + pad * 0.6));
+
+        app.finale = {
+          fontSize,
+          tracking,
+          stacked,
+          letters,
+          heartX,
+          heartY,
+          heartSize,
+          heartSparked: false,
+          bounds: {
+            x: minX,
+            y: minY,
+            w: Math.max(64, maxX - minX),
+            h: Math.max(64, maxY - minY)
+          }
+        };
+      }
+
+      /* =========================================================================
+       * ДВОЙНОЙ ПУЛЬС СЕРДЦА (LUB-DUB)
+       * ========================================================================= */
+      function getHeartbeat(timeMs) {
+        const period = CONFIG.heartbeatPeriod;
+        const p = (timeMs % period) / period;
+        const d1 = (p - 0.12) / 0.062;
+        const lub = Math.exp(-d1 * d1);
+        const d2 = (p - 0.29) / 0.048;
+        const dub = 0.68 * Math.exp(-d2 * d2);
+        return clamp(lub + dub, 0, 1.15);
+      }
+
+      function computeWordTransform(w, pulseScale, px, py) {
+        const parallaxX = px * (w.layer - 0.8) * 14;
+        const parallaxY = py * (w.layer - 0.8) * 10;
+
+        const dx = w.x - app.cx;
+        const dy = w.y - app.cy;
+        const scale = 1 + (pulseScale - 1) * (0.85 + w.depthFactor * 0.35);
+
+        return {
+          x: app.cx + dx * scale + parallaxX,
+          y: app.cy + dy * scale + parallaxY,
+          scale
+        };
+      }
+
+      /* =========================================================================
+       * ОТРИСОВКА НИЖНЕЙ НАДПИСИ «I LOVE YOU» ПОД СЕРДЦЕМ (ФАЗА 2 + СНИМОК ФАЗЫ 3)
+       * ========================================================================= */
+      function drawBottomCaption(targetCtx, offsetX, offsetY, holdTimeMs, beat, freezeFinal = false) {
+        const cap = app.bottomCaption;
+        const appearDur = 1650;
+        const t = freezeFinal ? 1 : clamp(holdTimeMs / appearDur, 0, 1);
+        if (t <= 0) return;
+
+        const eased = easeOutExpo(t);
+        const riseY = (1 - eased) * 16;
+        const curTracking = lerp(cap.tracking * 1.9, cap.tracking, eased);
+        const alpha = clamp(easeOutCubic(t * 1.15), 0, 1) * (0.88 + beat * 0.12);
+
+        const drawX = cap.x - offsetX;
+        const drawY = cap.y + riseY - offsetY;
+
+        targetCtx.save();
+        targetCtx.font = `600 ${cap.fontSize}px ${FONT_STACK}`;
+
+        const gradW = cap.fontSize * 7.5;
+        const grad = targetCtx.createLinearGradient(drawX - gradW * 0.5, drawY, drawX + gradW * 0.5, drawY);
+        grad.addColorStop(0, '#ff85a1');
+        grad.addColorStop(0.5, '#ffe2ec');
+        grad.addColorStop(1, '#ff85a1');
+
+        targetCtx.globalAlpha = alpha;
+        targetCtx.shadowColor = 'rgba(255, 58, 108, 0.72)';
+        targetCtx.shadowBlur = 14 + beat * 8;
+        targetCtx.fillStyle = grad;
+        drawTrackedText(targetCtx, cap.text, drawX, drawY, curTracking);
+
+        if (!freezeFinal && t < 0.85) {
+          const flash = Math.exp(-Math.pow((t - 0.36) / 0.22, 2)) * 0.58;
+          if (flash > 0.02) {
+            targetCtx.globalCompositeOperation = 'lighter';
+            targetCtx.globalAlpha = flash;
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.shadowColor = 'rgba(255, 228, 238, 0.9)';
+            targetCtx.shadowBlur = 20;
+            drawTrackedText(targetCtx, cap.text, drawX, drawY, curTracking);
+          }
+        }
+
+        targetCtx.restore();
+      }
+
+      /* =========================================================================
+       * ОТРИСОВКА ПОЛНОЭКРАННОГО ФИНАЛА «I LOVE YOU ♥»
+       * ========================================================================= */
+      function drawFinaleClassicHeart(targetCtx, hx, hy, size, alpha, scale, flash = 0) {
+        if (alpha <= 0.01) return;
+        targetCtx.save();
+        targetCtx.translate(hx, hy);
+        targetCtx.scale(scale, scale);
+
+        const g = targetCtx.createRadialGradient(-size * 0.14, -size * 0.22, size * 0.05, 0, 0, size * 0.68);
+        g.addColorStop(0, '#ff85a6');
+        g.addColorStop(0.42, '#ff2a5f');
+        g.addColorStop(1, '#a30f3a');
+
+        targetCtx.globalAlpha = alpha;
+        targetCtx.shadowColor = 'rgba(255, 42, 95, 0.85)';
+        targetCtx.shadowBlur = size * 0.45;
+        targetCtx.fillStyle = g;
+        traceClassicHeart(targetCtx, 0, 0, size);
+        targetCtx.fill();
+
+        targetCtx.shadowBlur = 0;
+        traceClassicHeart(targetCtx, 0, 0, size);
+        targetCtx.fill();
+
+        if (flash > 0.03) {
+          targetCtx.globalCompositeOperation = 'lighter';
+          targetCtx.globalAlpha = alpha * flash * 0.85;
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.shadowColor = 'rgba(255, 224, 236, 0.95)';
+          targetCtx.shadowBlur = size * 0.6;
+          traceClassicHeart(targetCtx, 0, 0, size);
+          targetCtx.fill();
+        }
+
+        targetCtx.restore();
+      }
+
+      function renderFinaleScene(targetCtx, offsetX, offsetY, mode, timeMs, beat, dt) {
+        const f = app.finale;
+        const isAppear = mode === 'APPEAR';
+        const isSnapshot = mode === 'SNAPSHOT';
+
+        let waveActive = false;
+        let wavePos = -2;
+        if (mode === 'HOLD') {
+          const period = 3200;
+          const phase = (timeMs % period) / period;
+          waveActive = phase < 0.48;
+          wavePos = waveActive ? easeInOutSine(phase / 0.48) * 1.4 - 0.2 : -2;
+
+          if (dt > 0 && Math.random() < dt * (app.isMobile ? 6 : 11)) {
+            spawnFinaleRisingSpark();
+          }
+        }
+
+        const totalAppearSec = CONFIG.finaleAppearDuration / 1000;
+        const elapsedSec = timeMs / 1000;
+
+        targetCtx.save();
+        targetCtx.font = `700 ${f.fontSize}px ${FONT_STACK}`;
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+
+        const letterCount = f.letters.length;
+        for (let i = 0; i < letterCount; i++) {
+          const lt = f.letters[i];
+          let alpha = 1;
+          let scale = 1;
+          let yOff = 0;
+          let flash = 0;
+
+          if (isAppear) {
+            const local = (elapsedSec - lt.appearDelay) / Math.max(0.55, totalAppearSec * 0.56);
+            if (local <= 0) continue;
+            const t = clamp(local, 0, 1);
+            const eased = easeOutExpo(t);
+            alpha = clamp(easeOutCubic(t * 1.35), 0, 1);
+            scale = lerp(0.84, 1.0, eased);
+            yOff = (1 - eased) * 24;
+            flash = Math.exp(-Math.pow((t - 0.34) / 0.22, 2));
+
+            if (!lt.sparked && t > 0.25) {
+              lt.sparked = true;
+              spawnSparks(lt.x, lt.y, app.isMobile ? 2 : 4, 0.85);
+            }
+          } else if (mode === 'HOLD') {
+            const normIdx = i / Math.max(1, letterCount - 1);
+            if (waveActive) {
+              const dist = Math.abs(normIdx - wavePos);
+              if (dist < 0.22) {
+                const s = 1 - dist / 0.22;
+                flash = s * s * 0.72;
+              }
+            }
+            scale = 1 + beat * 0.012;
+          }
+
+          const lx = lt.x - offsetX;
+          const ly = lt.y + yOff - offsetY;
+
+          targetCtx.save();
+          targetCtx.translate(lx, ly);
+          targetCtx.scale(scale, scale);
+
+          const lg = targetCtx.createLinearGradient(0, -f.fontSize * 0.48, 0, f.fontSize * 0.48);
+          lg.addColorStop(0, '#fff0f5');
+          lg.addColorStop(0.52, '#ff9eb5');
+          lg.addColorStop(1, '#ff3366');
+
+          targetCtx.globalAlpha = alpha;
+          targetCtx.shadowColor = 'rgba(255, 42, 95, 0.65)';
+          targetCtx.shadowBlur = f.fontSize * 0.24 + beat * 8;
+          targetCtx.fillStyle = lg;
+          targetCtx.fillText(lt.char, 0, 0);
+
+          targetCtx.shadowBlur = 0;
+          targetCtx.fillText(lt.char, 0, 0);
+
+          if (flash > 0.03 && !isSnapshot) {
+            targetCtx.globalCompositeOperation = 'lighter';
+            targetCtx.globalAlpha = alpha * flash * 0.9;
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.shadowColor = 'rgba(255, 224, 236, 0.95)';
+            targetCtx.shadowBlur = f.fontSize * 0.35;
+            targetCtx.fillText(lt.char, 0, 0);
+          }
+
+          targetCtx.restore();
+        }
+
+        let hAlpha = 1;
+        let hScale = 1 + beat * 0.11;
+        let hYOff = 0;
+        let hFlash = beat * 0.22;
+
+        if (isAppear) {
+          const heartDelay = letterCount * 0.075 + 0.08;
+          const local = (elapsedSec - heartDelay) / 0.68;
+          if (local <= 0) {
+            hAlpha = 0;
+          } else {
+            const t = clamp(local, 0, 1);
+            hAlpha = clamp(easeOutCubic(t * 1.4), 0, 1);
+            hScale = lerp(0.35, 1.0, easeOutBack(t));
+            hYOff = (1 - easeOutExpo(t)) * 16;
+            hFlash = Math.exp(-Math.pow((t - 0.36) / 0.22, 2));
+
+            if (!f.heartSparked && t > 0.28) {
+              f.heartSparked = true;
+              spawnSparks(f.heartX, f.heartY, app.isMobile ? 6 : 11, 1.0);
+            }
+          }
+        } else if (isSnapshot) {
+          hFlash = 0;
+        }
+
+        if (hAlpha > 0.01) {
+          drawFinaleClassicHeart(
+            targetCtx,
+            f.heartX - offsetX,
+            f.heartY + hYOff - offsetY,
+            f.heartSize,
+            hAlpha,
+            hScale,
+            hFlash
+          );
+        }
+
+        targetCtx.restore();
+      }
+
+      /* =========================================================================
+       * УНИВЕРСАЛЬНЫЙ ДВИЖОК ПИКСЕЛЬНОЙ ЭРОЗИИ («ЩЕЛЧОК ТАНОСА»)
+       * ========================================================================= */
+      function computeWaveThreshold(nx, ny, seedX, seedY) {
+        const diag = (1 - nx) * 0.57 + ny * 0.43;
+        const coarse = fbm2D(nx * 4.2 + seedX, ny * 4.2 + seedY) * 0.26;
+        const fine = fbm2D(nx * 10.5 + seedX * 1.7, ny * 10.5 + seedY * 1.7) * 0.08;
+        const ripple = Math.sin(nx * 9.5 + ny * 6.0 + seedX) * 0.025;
+        return clamp(0.04 + diag * 0.54 + coarse + fine + ripple, 0.015, 0.68);
+      }
+
+      function prepareDisintegration(bounds, durationMs, drawSnapshotFn) {
+        const d = app.disint;
+        const dpr = app.dpr;
+
+        d.bounds = { ...bounds };
+        d.duration = durationMs;
+        d.seedX = Math.random() * 50 + 3;
+        d.seedY = Math.random() * 50 + 7;
+        d.waveProgress = 0;
+        d.spawnCursor = 0;
+
+        d.snapshotCanvas.width = Math.max(1, Math.ceil(bounds.w * dpr));
+        d.snapshotCanvas.height = Math.max(1, Math.ceil(bounds.h * dpr));
+        d.compositeCanvas.width = d.snapshotCanvas.width;
+        d.compositeCanvas.height = d.snapshotCanvas.height;
+
+        const sctx = d.snapshotCtx;
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sctx.clearRect(0, 0, bounds.w, bounds.h);
+        drawSnapshotFn(sctx, bounds);
+
+        const sw = Math.max(1, Math.round(bounds.w));
+        const sh = Math.max(1, Math.round(bounds.h));
+        d.sampleCanvas.width = sw;
+        d.sampleCanvas.height = sh;
+        d.sampleCtx.clearRect(0, 0, sw, sh);
+        d.sampleCtx.drawImage(d.snapshotCanvas, 0, 0, sw, sh);
+
+        const imgData = d.sampleCtx.getImageData(0, 0, sw, sh).data;
+
+        let litCount = 0;
+        for (let y = 0; y < sh; y += 2) {
+          const rowOff = y * sw * 4;
+          for (let x = 0; x < sw; x += 2) {
+            if (imgData[rowOff + x * 4 + 3] > 55) litCount++;
+          }
+        }
+        const estimatedTotalLit = Math.max(1, litCount * 4);
+        const targetParticles = app.isMobile
+          ? CONFIG.mobileTargetParticles
+          : CONFIG.desktopTargetParticles;
+
+        let step;
+        if (typeof CONFIG.particleStep === 'number' && CONFIG.particleStep >= 1) {
+          step = Math.round(CONFIG.particleStep);
+        } else {
+          step = Math.max(1, Math.floor(Math.sqrt(estimatedTotalLit / (targetParticles * 1.12))));
+        }
+
+        const expectedAfterStep = estimatedTotalLit / (step * step);
+        const keepProb = expectedAfterStep > targetParticles ? targetParticles / expectedAfterStep : 1;
+
+        const particles = [];
+        const invW = 1 / sw;
+        const invH = 1 / sh;
+
+        for (let y = 0; y < sh; y += step) {
+          const ny = y * invH;
+          const rowOff = y * sw * 4;
+          for (let x = 0; x < sw; x += step) {
+            const idx = rowOff + x * 4;
+            const alpha = imgData[idx + 3];
+            if (alpha < 58) continue;
+            if (keepProb < 1 && Math.random() > keepProb) continue;
+
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const bl = imgData[idx + 2];
+            const nx = x * invW;
+
+            const baseThreshold = computeWaveThreshold(nx, ny, d.seedX, d.seedY);
+            const trigger = clamp(baseThreshold + (Math.random() - 0.5) * 0.035, 0.008, 0.70);
+
+            const isEmber = Math.random() < 0.075;
+            const isFlake = !isEmber && Math.random() < 0.36;
+            const size = isEmber
+              ? 1.8 + Math.random() * 2.2
+              : isFlake
+              ? 1.7 + Math.random() * 2.1
+              : 0.85 + Math.random() * 1.25;
+
+            particles.push({
+              x: bounds.x + x + (Math.random() - 0.5) * step,
+              y: bounds.y + y + (Math.random() - 0.5) * step,
+              vx: 14 + Math.random() * 34,
+              vy: -(10 + Math.random() * 30),
+              r0: Math.min(255, r + 25),
+              g0: Math.min(255, g + 18),
+              b0: Math.min(255, bl + 18),
+              a0: clamp(alpha / 255, 0.45, 1),
+              size,
+              isEmber,
+              isFlake,
+              trigger,
+              age: 0,
+              maxLife: isEmber
+                ? 1.15 + Math.random() * 0.95
+                : 1.55 + Math.random() * 1.25,
+              drag: 0.982 + Math.random() * 0.012,
+              turbScale: 0.65 + Math.random() * 0.9,
+              turbSeed: Math.random() * Math.PI * 2,
+              rot: Math.random() * Math.PI * 2,
+              spin: (Math.random() - 0.5) * 7.5,
+              active: false,
+              dead: false
+            });
+          }
+        }
+
+        particles.sort((a, b) => a.trigger - b.trigger);
+        d.particles = particles;
+
+        const maskScale = app.isMobile ? 0.34 : 0.42;
+        d.maskW = Math.max(32, Math.round(sw * maskScale));
+        d.maskH = Math.max(32, Math.round(sh * maskScale));
+        d.maskCanvas.width = d.maskW;
+        d.maskCanvas.height = d.maskH;
+        d.glowCanvas.width = d.maskW;
+        d.glowCanvas.height = d.maskH;
+
+        d.maskImg = d.maskCtx.createImageData(d.maskW, d.maskH);
+        d.glowImg = d.glowCtx.createImageData(d.maskW, d.maskH);
+        d.thresholdMap = new Float32Array(d.maskW * d.maskH);
+
+        const mData = d.maskImg.data;
+        const gData = d.glowImg.data;
+        let ptr = 0;
+        for (let my = 0; my < d.maskH; my++) {
+          const ny = my / d.maskH;
+          for (let mx = 0; mx < d.maskW; mx++) {
+            const nx = mx / d.maskW;
+            d.thresholdMap[ptr] = computeWaveThreshold(nx, ny, d.seedX, d.seedY);
+
+            const p4 = ptr * 4;
+            mData[p4] = 255;
+            mData[p4 + 1] = 255;
+            mData[p4 + 2] = 255;
+            mData[p4 + 3] = 255;
+
+            gData[p4] = 255;
+            gData[p4 + 1] = 228;
+            gData[p4 + 2] = 206;
+            gData[p4 + 3] = 0;
+
+            ptr++;
+          }
+        }
+
+        d.ready = true;
+      }
+
+      function updateAndRenderDisintegration(dt) {
+        const d = app.disint;
+        if (!d.ready) return;
+
+        const b = d.bounds;
+        const normT = clamp(app.phaseTime / d.duration, 0, 1);
+        const waveT = clamp(normT / 0.68, 0, 1);
+        d.waveProgress = easeInOutSine(waveT) * 0.76;
+
+        if (d.waveProgress < 0.75) {
+          const map = d.thresholdMap;
+          const mData = d.maskImg.data;
+          const gData = d.glowImg.data;
+          const wp = d.waveProgress;
+          const len = map.length;
+          const feather = 0.032;
+          const glowWidth = 0.055;
+
+          for (let i = 0; i < len; i++) {
+            const diff = map[i] - wp;
+            const aIdx = (i << 2) + 3;
+
+            if (diff <= 0) {
+              mData[aIdx] = 0;
+              gData[aIdx] = 0;
+            } else if (diff >= glowWidth) {
+              mData[aIdx] = 255;
+              gData[aIdx] = 0;
+            } else {
+              mData[aIdx] = diff < feather ? ((diff / feather) * 255) | 0 : 255;
+              const edgeFactor = 1 - diff / glowWidth;
+              gData[aIdx] = (edgeFactor * edgeFactor * 235) | 0;
+            }
+          }
+
+          d.maskCtx.putImageData(d.maskImg, 0, 0);
+          d.glowCtx.putImageData(d.glowImg, 0, 0);
+
+          const cctx = d.compositeCtx;
+          const cw = d.compositeCanvas.width;
+          const ch = d.compositeCanvas.height;
+          cctx.setTransform(1, 0, 0, 1, 0, 0);
+          cctx.clearRect(0, 0, cw, ch);
+
+          cctx.globalCompositeOperation = 'source-over';
+          cctx.drawImage(d.snapshotCanvas, 0, 0);
+
+          cctx.globalCompositeOperation = 'source-atop';
+          cctx.drawImage(d.glowCanvas, 0, 0, cw, ch);
+
+          cctx.globalCompositeOperation = 'destination-in';
+          cctx.drawImage(d.maskCanvas, 0, 0, cw, ch);
+          cctx.globalCompositeOperation = 'source-over';
+
+          ctx.drawImage(d.compositeCanvas, b.x, b.y, b.w, b.h);
+        }
+
+        const particles = d.particles;
+        while (d.spawnCursor < particles.length && particles[d.spawnCursor].trigger <= d.waveProgress) {
+          particles[d.spawnCursor].active = true;
+          d.spawnCursor++;
+        }
+
+        const timeSec = app.globalTime;
+        const emberQueue = [];
+
+        for (let i = 0; i < d.spawnCursor; i++) {
+          const p = particles[i];
+          if (p.dead) continue;
+
+          p.age += dt;
+          if (p.age >= p.maxLife) {
+            p.dead = true;
+            continue;
+          }
+
+          const life = p.age / p.maxLife;
+          const fx = p.x * 0.0085;
+          const fy = p.y * 0.0085;
+          const curlAngle =
+            Math.sin(fx + timeSec * 1.15 + p.turbSeed * 0.35) * 1.8 +
+            Math.cos(fy * 1.25 - timeSec * 0.95) * 1.6 +
+            Math.sin((fx + fy) * 1.6 + timeSec * 0.7) * 0.9;
+
+          const windX = (62 + life * 95) + Math.cos(curlAngle) * 58 * p.turbScale;
+          const windY = -(42 + life * 72) + Math.sin(curlAngle) * 52 * p.turbScale;
+
+          p.vx = (p.vx + windX * dt * 1.75) * p.drag;
+          p.vy = (p.vy + windY * dt * 1.75) * p.drag;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.spin * dt;
+
+          let r, g, bl;
+          if (life < 0.2) {
+            const t = life / 0.2;
+            r = lerp(255, p.r0, t);
+            g = lerp(225, p.g0, t);
+            bl = lerp(210, p.b0, t);
+          } else if (life < 0.56) {
+            const t = (life - 0.2) / 0.36;
+            const targetR = p.isFlake ? 196 : 168;
+            const targetG = p.isFlake ? 126 : 86;
+            const targetB = p.isFlake ? 104 : 98;
+            r = lerp(p.r0, targetR, t);
+            g = lerp(p.g0, targetG, t);
+            bl = lerp(p.b0, targetB, t);
+          } else {
+            const t = (life - 0.56) / 0.44;
+            const fromR = p.isFlake ? 196 : 168;
+            const fromG = p.isFlake ? 126 : 86;
+            const fromB = p.isFlake ? 104 : 98;
+            r = lerp(fromR, 82, t);
+            g = lerp(fromG, 76, t);
+            bl = lerp(fromB, 82, t);
+          }
+
+          const fade = Math.pow(1 - life, 1.35);
+          const alpha = p.a0 * fade;
+          if (alpha < 0.015) continue;
+
+          const curSize = p.size * (1 - life * 0.45);
+
+          if (p.isEmber && life < 0.65) {
+            emberQueue.push(p.x, p.y, curSize * 3.4, alpha);
+            continue;
+          }
+
+          ctx.fillStyle = `rgba(${r | 0},${g | 0},${bl | 0},${alpha.toFixed(3)})`;
+
+          if (p.isFlake) {
+            const flutterW = curSize * (0.45 + 0.75 * Math.abs(Math.cos(p.rot)));
+            const flutterH = curSize * (0.45 + 0.75 * Math.abs(Math.sin(p.rot)));
+            ctx.fillRect(p.x - flutterW * 0.5, p.y - flutterH * 0.5, flutterW, flutterH);
+          } else {
+            ctx.fillRect(p.x, p.y, curSize, curSize);
+          }
+        }
+
+        if (emberQueue.length > 0 && app.emberSprite) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < emberQueue.length; i += 4) {
+            const ex = emberQueue[i];
+            const ey = emberQueue[i + 1];
+            const es = emberQueue[i + 2];
+            ctx.globalAlpha = emberQueue[i + 3];
+            ctx.drawImage(app.emberSprite, ex - es * 0.5, ey - es * 0.5, es, es);
+          }
+          ctx.restore();
+        }
+      }
+
+      /* =========================================================================
+       * РЕНДЕР ФОНА, АУРЫ И ЧАСТИЦ АТМОСФЕРЫ
+       * ========================================================================= */
+      function renderBackground(beatIntensity, auraStrength, isPureDark = false) {
+        const W = app.width;
+        const H = app.height;
+
+        if (isPureDark) {
+          ctx.fillStyle = '#010001';
+          ctx.fillRect(0, 0, W, H);
+          return;
+        }
+
+        const maxR = Math.hypot(W, H) * 0.65;
+        const boost = beatIntensity * 14 * auraStrength;
+        const r0 = Math.round(21 * Math.max(0.2, auraStrength) + boost * 1.25);
+        const g0 = Math.round(4 * Math.max(0.2, auraStrength) + boost * 0.2);
+        const b0 = Math.round(11 * Math.max(0.2, auraStrength) + boost * 0.45);
+
+        const grad = ctx.createRadialGradient(app.cx, app.cy, 0, app.cx, app.cy, maxR);
+        grad.addColorStop(0, `rgb(${r0}, ${g0}, ${b0})`);
+        grad.addColorStop(0.46, '#070104');
+        grad.addColorStop(1, '#010001');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        if (auraStrength > 0.01 && app.bloomSprite) {
+          const bloomSize = app.heartScale * (38 + beatIntensity * 4.5);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = clamp((0.36 + beatIntensity * 0.24) * auraStrength, 0, 0.72);
+          ctx.drawImage(
+            app.bloomSprite,
+            app.cx - bloomSize * 0.5,
+            app.cy - bloomSize * 0.5,
+            bloomSize,
+            bloomSize
+          );
+          ctx.restore();
+        }
+      }
+
+      function updateAndRenderAmbient(dt, intensity = 1) {
+        if (intensity <= 0.01) return;
+        const W = app.width;
+        const H = app.height;
+
+        for (let i = 0; i < app.ambientMotes.length; i++) {
+          const m = app.ambientMotes[i];
+          m.x += (m.vx + Math.sin(app.globalTime * m.freq + m.phase) * 7) * dt;
+          m.y += m.vy * dt;
+
+          if (m.y < -12) {
+            m.y = H + 12;
+            m.x = Math.random() * W;
+          }
+          if (m.x < -12) m.x = W + 12;
+          if (m.x > W + 12) m.x = -12;
+
+          const twinkle = 0.65 + 0.35 * Math.sin(app.globalTime * m.freq * 1.4 + m.phase);
+          const a = m.alpha * twinkle * intensity;
+          if (a < 0.01) continue;
+
+          ctx.fillStyle = m.warm
+            ? `rgba(255, 130, 160, ${a.toFixed(3)})`
+            : `rgba(255, 224, 234, ${(a * 0.75).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function updateAndRenderSparks(dt) {
+        if (app.sparks.length === 0 || !app.emberSprite) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = app.sparks.length - 1; i >= 0; i--) {
+          const s = app.sparks[i];
+          s.life += dt;
+          if (s.life >= s.maxLife) {
+            app.sparks.splice(i, 1);
+            continue;
+          }
+          const t = s.life / s.maxLife;
+          s.vx *= 0.985;
+          s.vy = s.vy * 0.985 - 6 * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+
+          const alpha = Math.sin(t * Math.PI) * 0.9;
+          const sz = s.size * (1 - t * 0.35);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(app.emberSprite, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
+        }
+
+        ctx.restore();
+      }
+
+      /* =========================================================================
+       * ФАЗА 1: СБОРКА СЕРДЦА
+       * ========================================================================= */
+      function renderAssembly() {
+        const durSec = CONFIG.assemblyDuration / 1000;
+        const elapsedSec = app.phaseTime / 1000;
+
+        for (let i = 0; i < app.words.length; i++) {
+          const w = app.words[i];
+          const startSec = w.appearStartNorm * durSec;
+          const local = (elapsedSec - startSec) / w.revealDuration;
+          if (local <= 0) continue;
+
+          const t = clamp(local, 0, 1);
+          const eased = easeOutExpo(t);
+
+          const x = w.x + w.scatterX * (1 - eased);
+          const y = w.y + w.scatterY * (1 - eased);
+          const scale = lerp(0.8, 1.0, eased);
+          const alpha = w.baseAlpha * clamp(easeOutCubic(t * 1.45), 0, 1);
+
+          if (!w.sparked && t > 0.24) {
+            w.sparked = true;
+            if (w.isFeatured) {
+              spawnSparks(w.x, w.y, app.isMobile ? 5 : 8, 0.85);
+            } else if (w.isContour) {
+              spawnSparks(w.x, w.y, app.isMobile ? 2 : 3);
+            } else if (Math.random() < 0.28) {
+              spawnSparks(w.x, w.y, 1);
+            }
+          }
+
+          const flashPeak = Math.exp(-Math.pow((t - 0.34) / 0.22, 2));
+          const dw = w.sprites.drawW * scale;
+          const dh = w.sprites.drawH * scale;
+
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(w.sprites.base, x - dw * 0.5, y - dh * 0.5, dw, dh);
+
+          if (flashPeak > 0.03) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = flashPeak * (w.isFeatured ? 0.98 : 0.92);
+            ctx.drawImage(w.sprites.bright, x - dw * 0.5, y - dh * 0.5, dw, dh);
+            ctx.restore();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* =========================================================================
+       * ФАЗА 2: ЖИЗНЬ СОБРАННОГО СЕРДЦА (30 СЕКУНД) + НИЖНЯЯ ПОДПИСЬ I LOVE YOU
+       * ========================================================================= */
+      function renderHold(dt, beat) {
+        const remaining = CONFIG.holdDuration - app.phaseTime;
+        const calmEnd = clamp(remaining / 650, 0.25, 1);
+        const pulseScale = 1 + beat * 0.028 * calmEnd;
+
+        const waveCycle = Math.floor(app.phaseTime / CONFIG.shimmerInterval);
+        const wavePhase = (app.phaseTime % CONFIG.shimmerInterval) / CONFIG.shimmerInterval;
+        const waveActive = wavePhase < 0.52;
+        const wavePos = waveActive ? easeInOutSine(wavePhase / 0.52) * 1.45 - 0.22 : -2;
+        const isRadialWave = waveCycle % 2 === 1;
+
+        if (Math.random() < dt * (app.isMobile ? 7 : 13)) {
+          spawnHoldRisingSpark();
+        }
+
+        const px = app.pointerX;
+        const py = app.pointerY;
+
+        for (let i = 0; i < app.words.length; i++) {
+          const w = app.words[i];
+          const tr = computeWordTransform(w, pulseScale, px, py);
+
+          const twinkle = Math.sin(app.globalTime * w.twinkleSpeed + w.twinklePhase) * w.twinkleAmp;
+          const alpha = clamp(w.baseAlpha + twinkle + beat * 0.08, 0.45, 1);
+
+          let shimmer = 0;
+          if (waveActive) {
+            const coord = isRadialWave ? w.radDist * 0.85 : (w.nx * 0.62 + w.ny * 0.38);
+            const dist = Math.abs(coord - wavePos);
+            if (dist < 0.22) {
+              const s = 1 - dist / 0.22;
+              shimmer = s * s * 0.72;
+            }
+          }
+
+          const featuredAura = w.isFeatured ? 0.14 + beat * 0.16 : 0;
+          const beatGlow = beat * (w.layer === 2 ? 0.24 : 0.12);
+          const totalBright = clamp(shimmer + beatGlow + featuredAura + Math.max(0, twinkle * 1.2), 0, 0.92);
+
+          const dw = w.sprites.drawW * tr.scale;
+          const dh = w.sprites.drawH * tr.scale;
+
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(w.sprites.base, tr.x - dw * 0.5, tr.y - dh * 0.5, dw, dh);
+
+          if (totalBright > 0.04) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = totalBright * alpha;
+            ctx.drawImage(w.sprites.bright, tr.x - dw * 0.5, tr.y - dh * 0.5, dw, dh);
+            ctx.restore();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        drawBottomCaption(ctx, 0, 0, app.phaseTime, beat, false);
+      }
+
+      /* =========================================================================
+       * ПАРАЛЛАКС
+       * ========================================================================= */
+      function updateParallax(dt) {
+        const idleSec = app.globalTime - app.lastPointerMove;
+        if (!app.pointerActive || idleSec > 3.5 || app.isMobile) {
+          app.pointerTargetX = Math.sin(app.globalTime * 0.42) * 0.55;
+          app.pointerTargetY = Math.cos(app.globalTime * 0.31) * 0.42;
+        }
+        const smooth = 1 - Math.exp(-3.2 * dt);
+        app.pointerX += (app.pointerTargetX - app.pointerX) * smooth;
+        app.pointerY += (app.pointerTargetY - app.pointerY) * smooth;
+      }
+
+      /* =========================================================================
+       * ПЕРЕХОДЫ МАШИНЫ СОСТОЯНИЙ
+       * ========================================================================= */
+      function enterAssembly() {
+        app.state = STATE.ASSEMBLY;
+        app.phaseTime = 0;
+        app.cycleCount++;
+        app.sparks.length = 0;
+
+        if (app.cycleCount > 1) {
+          buildHeartLayout();
+        } else {
+          for (let i = 0; i < app.words.length; i++) {
+            app.words[i].sparked = false;
+          }
+        }
+      }
+
+      function enterHold() {
+        app.state = STATE.HOLD;
+        app.phaseTime = 0;
+      }
+
+      function enterDisintegrate() {
+        const snapBeat = getHeartbeat(app.phaseTime);
+        const snapPulseScale = 1 + snapBeat * 0.024;
+        const px = app.pointerX;
+        const py = app.pointerY;
+
+        app.state = STATE.DISINTEGRATE;
+        app.phaseTime = 0;
+
+        prepareDisintegration(app.heartBounds, CONFIG.disintegrateDuration, (sctx, b) => {
+          for (let i = 0; i < app.words.length; i++) {
+            const w = app.words[i];
+            const tr = computeWordTransform(w, snapPulseScale, px, py);
+            const lx = tr.x - b.x;
+            const ly = tr.y - b.y;
+            const dw = w.sprites.drawW * tr.scale;
+            const dh = w.sprites.drawH * tr.scale;
+            sctx.globalAlpha = w.baseAlpha;
+            sctx.drawImage(w.sprites.base, lx - dw * 0.5, ly - dh * 0.5, dw, dh);
+          }
+          sctx.globalAlpha = 1;
+          drawBottomCaption(sctx, b.x, b.y, CONFIG.holdDuration, snapBeat, true);
+        });
+      }
+
+      function enterDarkPause() {
+        app.state = STATE.DARK_PAUSE;
+        app.phaseTime = 0;
+        app.disint.ready = false;
+        app.disint.particles = [];
+        app.sparks.length = 0;
+      }
+
+      function enterFinaleAppear() {
+        app.state = STATE.FINALE_APPEAR;
+        app.phaseTime = 0;
+        for (let i = 0; i < app.finale.letters.length; i++) {
+          app.finale.letters[i].sparked = false;
+        }
+        app.finale.heartSparked = false;
+      }
+
+      function enterFinaleHold() {
+        app.state = STATE.FINALE_HOLD;
+        app.phaseTime = 0;
+      }
+
+      function enterFinaleDisintegrate() {
+        const snapBeat = getHeartbeat(app.phaseTime);
+        app.state = STATE.FINALE_DISINTEGRATE;
+        app.phaseTime = 0;
+
+        prepareDisintegration(app.finale.bounds, CONFIG.finaleDisintegrateDuration, (sctx, b) => {
+          renderFinaleScene(sctx, b.x, b.y, 'SNAPSHOT', 0, snapBeat, 0);
+        });
+      }
+
+      function enterResetPause() {
+        app.state = STATE.RESET_PAUSE;
+        app.phaseTime = 0;
+        app.disint.ready = false;
+        app.disint.particles = [];
+      }
+
+      /* =========================================================================
+       * ГЛАВНЫЙ ЦИКЛ 60 FPS (requestAnimationFrame)
+       * ========================================================================= */
+      let lastTs = performance.now();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+
+        const rawDt = (now - lastTs) / 1000;
+        lastTs = now;
+        const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+
+        app.globalTime += dt;
+        updateParallax(dt);
+
+        if (app.state !== STATE.INTRO) {
+          app.phaseTime += dt * 1000;
+        }
+
+        let beat = 0;
+        let auraStrength = 0.15;
+        let isPureDark = false;
+        let moteIntensity = 1.0;
+
+        switch (app.state) {
+          case STATE.INTRO:
+            auraStrength = 0.16;
+            moteIntensity = 0.75;
+            break;
+
+          case STATE.INTRO_OUTRO:
+            auraStrength = 0.06;
+            moteIntensity = 0.4;
+            break;
+
+          case STATE.ASSEMBLY: {
+            const p = clamp(app.phaseTime / CONFIG.assemblyDuration, 0, 1);
+            auraStrength = 0.15 + easeOutCubic(p) * 0.85;
+            break;
+          }
+
+          case STATE.HOLD:
+            beat = getHeartbeat(app.phaseTime);
+            auraStrength = 1.0;
+            break;
+
+          case STATE.DISINTEGRATE: {
+            const p = clamp(app.phaseTime / CONFIG.disintegrateDuration, 0, 1);
+            auraStrength = Math.max(0, 1 - p * 1.45);
+            moteIntensity = Math.max(0.15, 1 - p * 0.85);
+            break;
+          }
+
+          case STATE.DARK_PAUSE:
+            isPureDark = true;
+            auraStrength = 0;
+            moteIntensity = 0;
+            break;
+
+          case STATE.FINALE_APPEAR: {
+            const p = clamp(app.phaseTime / CONFIG.finaleAppearDuration, 0, 1);
+            auraStrength = easeOutCubic(p) * 0.78;
+            moteIntensity = p * 0.7;
+            break;
+          }
+
+          case STATE.FINALE_HOLD:
+            beat = getHeartbeat(app.phaseTime);
+            auraStrength = 0.78;
+            moteIntensity = 0.75;
+            break;
+
+          case STATE.FINALE_DISINTEGRATE: {
+            const p = clamp(app.phaseTime / CONFIG.finaleDisintegrateDuration, 0, 1);
+            auraStrength = Math.max(0, (1 - p * 1.4) * 0.78);
+            moteIntensity = Math.max(0.25, (1 - p * 0.65) * 0.75);
+            break;
+          }
+
+          case STATE.RESET_PAUSE:
+            auraStrength = 0.05;
+            moteIntensity = 0.45;
+            break;
+        }
+
+        renderBackground(beat, auraStrength, isPureDark);
+        updateAndRenderAmbient(dt, moteIntensity);
+
+        switch (app.state) {
+          case STATE.INTRO:
+            break;
+
+          case STATE.INTRO_OUTRO:
+            if (app.phaseTime >= CONFIG.introFadePause) {
+              enterAssembly();
+            }
+            break;
+
+          case STATE.ASSEMBLY:
+            renderAssembly();
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.assemblyDuration) {
+              enterHold();
+            }
+            break;
+
+          case STATE.HOLD:
+            renderHold(dt, beat);
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.holdDuration) {
+              enterDisintegrate();
+            }
+            break;
+
+          case STATE.DISINTEGRATE:
+            updateAndRenderDisintegration(dt);
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.disintegrateDuration) {
+              enterDarkPause();
+            }
+            break;
+
+          case STATE.DARK_PAUSE:
+            if (app.phaseTime >= CONFIG.darkPauseDuration) {
+              enterFinaleAppear();
+            }
+            break;
+
+          case STATE.FINALE_APPEAR:
+            renderFinaleScene(ctx, 0, 0, 'APPEAR', app.phaseTime, 0, dt);
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.finaleAppearDuration) {
+              enterFinaleHold();
+            }
+            break;
+
+          case STATE.FINALE_HOLD:
+            renderFinaleScene(ctx, 0, 0, 'HOLD', app.phaseTime, beat, dt);
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.finaleHoldDuration) {
+              enterFinaleDisintegrate();
+            }
+            break;
+
+          case STATE.FINALE_DISINTEGRATE:
+            updateAndRenderDisintegration(dt);
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.finaleDisintegrateDuration) {
+              enterResetPause();
+            }
+            break;
+
+          case STATE.RESET_PAUSE:
+            updateAndRenderSparks(dt);
+            if (app.phaseTime >= CONFIG.pauseDuration) {
+              enterAssembly();
+            }
+            break;
+        }
+      }
+
+      /* =========================================================================
+       * УПРАВЛЕНИЕ МУЗЫКОЙ (iOS Safari / WebKit + Desktop, HTML5 + Web Audio fallback)
+       * ========================================================================= */
+      const bgMusic = document.getElementById('bgMusic');
+      const soundBtn = document.getElementById('soundBtn');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+
+      const AUDIO_CANDIDATES = [
+        './JustGiveMeOneMoreDay.mp3',
+        './music.mp3'
+      ];
+
+      const isFileProtocol = window.location.protocol === 'file:';
+      let resolvedAudioUrl = AUDIO_CANDIDATES[0];
+      let candidateIndex = 0;
+
+      let shouldPlayMusic = false;
+      let musicMutedByUser = false;
+      let activeEngine = 'none'; // 'none' | 'html5' | 'webaudio'
+      let html5StallTimer = null;
+
+      // Web Audio API (резервный движок, если iOS заблокирует <audio> или сервер не поддерживает 206 Partial Content)
+      let audioCtx = null;
+      let webAudioBuffer = null;
+      let webAudioSource = null;
+      let webAudioGain = null;
+      let webAudioOffset = 0;
+      let webAudioStartedAt = 0;
+      let webAudioLoading = false;
+
+      function updateSoundIcon(isPlaying) {
+        iconSoundOn.style.display = isPlaying ? 'block' : 'none';
+        iconSoundOff.style.display = isPlaying ? 'none' : 'block';
+      }
+
+      function setIosPlaybackSession() {
+        try {
+          if ('audioSession' in navigator) {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (_) {}
+      }
+
+      function unlockWebAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new AudioCtx();
+          }
+          if (audioCtx.state !== 'running') {
+            audioCtx.resume().catch(() => {});
+          }
+          const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuf;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+        } catch (_) {}
+      }
+
+      function decodeAudioCompat(ctx, arrayBuffer) {
+        return new Promise((resolve, reject) => {
+          const p = ctx.decodeAudioData(arrayBuffer, resolve, reject);
+          if (p && typeof p.then === 'function') {
+            p.then(resolve).catch(reject);
+          }
+        });
+      }
+
+      // Проверяем рабочий файл заранее, пока печатается интро
+      const resolveAudioUrlPromise = (async () => {
+        if (isFileProtocol) {
+          return resolvedAudioUrl;
+        }
+
+        for (const url of AUDIO_CANDIDATES) {
+          try {
+            let res = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+            if (res.status === 405 || res.status === 501) {
+              res = await fetch(url, {
+                method: 'GET',
+                headers: { Range: 'bytes=0-1' },
+                cache: 'no-cache'
+              });
+            }
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && !ct.includes('text/html')) {
+              resolvedAudioUrl = url;
+              if (bgMusic && bgMusic.getAttribute('src') !== url && !isMusicPlaying()) {
+                bgMusic.src = url;
+              }
+              return url;
+            }
+          } catch (_) {}
+        }
+
+        console.error('[audio] Файл JustGiveMeOneMoreDay.mp3 не найден рядом с index.html.');
+        return resolvedAudioUrl;
+      })();
+
+      function isMusicPlaying() {
+        if (activeEngine === 'webaudio') return Boolean(webAudioSource);
+        return Boolean(bgMusic && !bgMusic.paused && !bgMusic.ended);
+      }
+
+      function stopWebAudioNode(saveOffset) {
+        if (!webAudioSource) return;
+        if (saveOffset && audioCtx && webAudioBuffer && webAudioBuffer.duration > 0) {
+          webAudioOffset = (audioCtx.currentTime - webAudioStartedAt) % webAudioBuffer.duration;
+        }
+        try {
+          webAudioSource.onended = null;
+          webAudioSource.stop();
+          webAudioSource.disconnect();
+        } catch (_) {}
+        webAudioSource = null;
+      }
+
+      function playWebAudioBuffer() {
+        if (!audioCtx || !webAudioBuffer || !shouldPlayMusic || musicMutedByUser) return;
+        stopWebAudioNode(false);
+
+        if (audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
+
+        if (!webAudioGain) {
+          webAudioGain = audioCtx.createGain();
+          webAudioGain.gain.value = 0.85;
+          webAudioGain.connect(audioCtx.destination);
+        }
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = webAudioBuffer;
+        src.loop = true;
+        src.connect(webAudioGain);
+
+        const offset = webAudioBuffer.duration > 0 ? (webAudioOffset % webAudioBuffer.duration) : 0;
+        webAudioStartedAt = audioCtx.currentTime - offset;
+        src.start(0, offset);
+
+        webAudioSource = src;
+        activeEngine = 'webaudio';
+        updateSoundIcon(true);
+      }
+
+      async function startWebAudioFallback() {
+        if (isFileProtocol || !shouldPlayMusic || musicMutedByUser) return;
+        if (activeEngine === 'webaudio' && webAudioSource) return;
+
+        clearTimeout(html5StallTimer);
+
+        if (!audioCtx) {
+          unlockWebAudio();
+        }
+        if (!audioCtx) return;
+
+        if (webAudioBuffer) {
+          if (bgMusic && !bgMusic.paused) {
+            try { bgMusic.pause(); } catch (_) {}
+          }
+          playWebAudioBuffer();
+          return;
+        }
+
+        if (webAudioLoading) return;
+        webAudioLoading = true;
+
+        try {
+          const url = (await resolveAudioUrlPromise) || resolvedAudioUrl;
+          if (!url) return;
+
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const buf = await res.arrayBuffer();
+          webAudioBuffer = await decodeAudioCompat(audioCtx, buf);
+
+          if (!shouldPlayMusic || musicMutedByUser) return;
+          if (bgMusic && !bgMusic.paused && bgMusic.currentTime > 0.05) return;
+
+          if (bgMusic) {
+            try { bgMusic.pause(); } catch (_) {}
+          }
+          playWebAudioBuffer();
+        } catch (err) {
+          console.warn('[audio] Web Audio fallback не смог запустить трек:', err);
+          updateSoundIcon(false);
+        } finally {
+          webAudioLoading = false;
+        }
+      }
+
+      function pauseMusic(byUser) {
+        clearTimeout(html5StallTimer);
+        if (byUser) {
+          musicMutedByUser = true;
+          shouldPlayMusic = false;
+        }
+        if (bgMusic && !bgMusic.paused) {
+          try { bgMusic.pause(); } catch (_) {}
+        }
+        stopWebAudioNode(true);
+        updateSoundIcon(false);
+      }
+
+      function startMusic() {
+        if (!bgMusic || musicMutedByUser) return;
+        shouldPlayMusic = true;
+
+        setIosPlaybackSession();
+
+        if (isMusicPlaying()) {
+          updateSoundIcon(true);
+          return;
+        }
+
+        if (activeEngine === 'webaudio' && webAudioBuffer) {
+          unlockWebAudio();
+          playWebAudioBuffer();
+          return;
+        }
+
+        if (!bgMusic.getAttribute('src')) {
+          bgMusic.src = resolvedAudioUrl;
+        }
+
+        bgMusic.muted = false;
+        bgMusic.loop = true;
+        try {
+          bgMusic.volume = 0.85;
+        } catch (_) {}
+
+        // 1. Запускаем HTML5 <audio> синхронно в момент тапа
+        const playPromise = bgMusic.play();
+
+        // 2. Параллельно разблокируем Web Audio контекст на случай, если сервер/iOS не даст играть <audio>
+        unlockWebAudio();
+
+        clearTimeout(html5StallTimer);
+        html5StallTimer = setTimeout(() => {
+          if (
+            shouldPlayMusic &&
+            !musicMutedByUser &&
+            activeEngine !== 'webaudio' &&
+            (bgMusic.error || bgMusic.paused || (bgMusic.readyState < 2 && bgMusic.currentTime < 0.05))
+          ) {
+            startWebAudioFallback();
+          }
+        }, 3800);
+
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              if (activeEngine === 'webaudio') {
+                try { bgMusic.pause(); } catch (_) {}
+                return;
+              }
+              activeEngine = 'html5';
+              updateSoundIcon(true);
+            })
+            .catch((err) => {
+              console.warn('[audio] HTML5 <audio> не запустился, переключаюсь на Web Audio:', err);
+              startWebAudioFallback();
+            });
+        } else {
+          activeEngine = 'html5';
+          updateSoundIcon(!bgMusic.paused);
+        }
+      }
+
+      if (bgMusic) {
+        bgMusic.addEventListener('playing', () => {
+          if (activeEngine !== 'webaudio') {
+            activeEngine = 'html5';
+            updateSoundIcon(true);
+          }
+        });
+
+        bgMusic.addEventListener('timeupdate', () => {
+          if (bgMusic.currentTime > 0.05) {
+            clearTimeout(html5StallTimer);
+          }
+        });
+
+        bgMusic.addEventListener('pause', () => {
+          if (activeEngine !== 'webaudio') {
+            updateSoundIcon(false);
+          }
+        });
+
+        bgMusic.addEventListener('error', () => {
+          if (candidateIndex + 1 < AUDIO_CANDIDATES.length) {
+            candidateIndex++;
+            resolvedAudioUrl = AUDIO_CANDIDATES[candidateIndex];
+            bgMusic.src = resolvedAudioUrl;
+            if (shouldPlayMusic && !musicMutedByUser) {
+              bgMusic.play().catch(() => startWebAudioFallback());
+            }
+            return;
+          }
+          if (shouldPlayMusic && !musicMutedByUser && activeEngine !== 'webaudio') {
+            startWebAudioFallback();
+          }
+        });
+      }
+
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!bgMusic) return;
+
+        if (isMusicPlaying()) {
+          pauseMusic(true);
+        } else {
+          musicMutedByUser = false;
+          startMusic();
+        }
+      });
+
+      function resumeOnUserGesture(e) {
+        if (e.target.closest('#soundBtn')) return;
+        if (introStarted && shouldPlayMusic && !musicMutedByUser && !isMusicPlaying() && !webAudioLoading) {
+          startMusic();
+        }
+      }
+
+      document.addEventListener('click', resumeOnUserGesture);
+      document.addEventListener('touchend', resumeOnUserGesture, { passive: true });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!introStarted) return;
+        if (document.hidden) {
+          pauseMusic(false);
+        } else if (shouldPlayMusic && !musicMutedByUser) {
+          startMusic();
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        pauseMusic(false);
+      });
+
+      /* =========================================================================
+       * ТЕРМИНАЛЬНОЕ ИНТРО (TYPEWRITER + ЗАМОК + ЗАПУСК ПО КЛИКУ)
+       * ========================================================================= */
+      const INTRO_SCRIPT = [
+        {
+          el: lineEls[0],
+          segments: [
+            { text: '[system]', cls: 'c-sys' },
+            { text: ' Initializing heart.PROTOCOL_v2.0...', cls: 'c-gray' }
+          ],
+          speed: 22,
+          pauseAfter: 240
+        },
+        {
+          el: lineEls[1],
+          segments: [
+            { text: '[status]', cls: 'c-white' },
+            { text: ' READY', cls: 'c-ready' }
+          ],
+          speed: 28,
+          pauseAfter: 280
+        },
+        {
+          el: lineEls[2],
+          segments: [
+            { text: '> Секретное сообщение для тебя, открой его', cls: 'c-prompt' }
+          ],
+          speed: 24,
+          pauseAfter: 160
+        }
+      ];
+
+      let introStarted = false;
+      let typewriterAborted = false;
+
+      async function runTypewriter() {
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor';
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+        for (let l = 0; l < INTRO_SCRIPT.length; l++) {
+          if (typewriterAborted) return;
+          const line = INTRO_SCRIPT[l];
+          line.el.innerHTML = '';
+          line.el.appendChild(cursor);
+
+          for (let s = 0; s < line.segments.length; s++) {
+            const seg = line.segments[s];
+            const span = document.createElement('span');
+            span.className = seg.cls;
+            line.el.insertBefore(span, cursor);
+
+            for (let c = 0; c < seg.text.length; c++) {
+              if (typewriterAborted) return;
+              span.textContent += seg.text[c];
+              await wait(line.speed + Math.random() * 14);
+            }
+          }
+
+          if (l === 1) {
+            ctaWrap.classList.add('is-visible');
+          }
+          await wait(line.pauseAfter);
+        }
+
+        ctaWrap.classList.add('is-visible');
+      }
+
+      function unlockAndStart() {
+        if (introStarted) return;
+        introStarted = true;
+        typewriterAborted = true;
+
+        // Запускаем звук синхронно в момент тапа, до любых setTimeout
+        startMusic();
+        soundBtn.classList.add('is-visible');
+
+        secretBtn.classList.add('is-unlocked');
+        ctaWrap.classList.add('is-visible');
+
+        setTimeout(() => {
+          introEl.classList.add('is-leaving');
+
+          setTimeout(() => {
+            introEl.classList.add('is-hidden');
+            app.state = STATE.INTRO_OUTRO;
+            app.phaseTime = 0;
+          }, 560);
+        }, 220);
+      }
+
+      introEl.addEventListener('click', unlockAndStart);
+      secretBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        unlockAndStart();
+      });
+
+      /* =========================================================================
+       * РЕАКЦИЯ НА RESIZE (DEBOUNCE) И ПАРАЛЛАКС МЫШИ
+       * ========================================================================= */
+      function resizeCanvas() {
+        app.width = window.innerWidth;
+        app.height = window.innerHeight;
+        app.dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        app.isMobile = app.width < 768 || (app.width * app.height < 420000);
+
+        canvas.width = Math.ceil(app.width * app.dpr);
+        canvas.height = Math.ceil(app.height * app.dpr);
+        canvas.style.width = `${app.width}px`;
+        canvas.style.height = `${app.height}px`;
+        ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
+
+        buildHeartLayout();
+        buildFinaleLayout();
+        initAmbientMotes();
+
+        if (app.state === STATE.DISINTEGRATE) {
+          enterDarkPause();
+        } else if (app.state === STATE.FINALE_DISINTEGRATE) {
+          enterResetPause();
+        }
+      }
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resizeCanvas, 180);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        app.pointerActive = true;
+        app.lastPointerMove = app.globalTime;
+        app.pointerTargetX = clamp((e.clientX / app.width) * 2 - 1, -1, 1);
+        app.pointerTargetY = clamp((e.clientY / app.height) * 2 - 1, -1, 1);
+      }, { passive: true });
+
+      window.addEventListener('pointerleave', () => {
+        app.pointerActive = false;
+      });
+
+      /* =========================================================================
+       * ИНИЦИАЛИЗАЦИЯ И ЗАПУСК
+       * ========================================================================= */
+      createUtilitySprites();
+      resizeCanvas();
+      runTypewriter();
+      requestAnimationFrame(tick);
+
+      if (document.fonts && document.fonts.ready) {
+        Promise.race([
+          document.fonts.ready,
+          new Promise((res) => setTimeout(res, 2200))
+        ]).then(() => {
+          if (app.state !== STATE.DISINTEGRATE && app.state !== STATE.FINALE_DISINTEGRATE) {
+            buildHeartLayout();
+            buildFinaleLayout();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
